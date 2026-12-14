@@ -362,7 +362,9 @@ const ParticipantTicketDetailPanel: React.FC<{
   );
 };
 
-export const ParticipantSearchSection: React.FC = () => {
+export const ParticipantSearchSection: React.FC<{ embedded?: boolean }> = ({
+  embedded = false,
+}) => {
   const [nameQuery, setNameQuery] = useState('');
   const [searchState, setSearchState] = useState<SearchState>({ status: 'idle' });
   const [openDetailsMap, setOpenDetailsMap] = useState<Record<string, DetailPanelState>>({});
@@ -467,9 +469,9 @@ export const ParticipantSearchSection: React.FC = () => {
     <section
       id="buscador"
       aria-labelledby="buscador-heading"
-      className="scroll-mt-16 px-4 py-10 sm:px-6 lg:px-8"
+      className={embedded ? 'scroll-mt-20' : 'scroll-mt-16 px-4 py-10 sm:px-6 lg:px-8'}
     >
-      <div className="mx-auto max-w-3xl">
+      <div className={embedded ? 'w-full' : 'mx-auto max-w-3xl'}>
         <div className="relative overflow-hidden rounded-3xl border-2 border-[#FACC15] bg-[#3B106C] p-6 shadow-2xl sm:p-10">
           {/* Heading without "Próximamente" badge */}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

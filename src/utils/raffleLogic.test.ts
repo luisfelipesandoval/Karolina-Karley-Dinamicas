@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   OFFICIAL_RAFFLE_DATA,
-  OFFICIAL_PRIZES,
+  DECEMBER_SEVEN_CARS_DYNAMIC,
+  DECEMBER_FLASH_DYNAMIC,
+  NOVEMBER_PRIZES,
   OFFICIAL_SOCIAL_LINKS,
   OFFICIAL_IMAGES,
   UNOFFICIAL_PAGE_COPY,
@@ -22,84 +24,86 @@ import {
   doesTicketTimeMatch,
 } from './raffleLogic';
 
-test('official raffle phone numbers and email match exact specification', () => {
-  assert.equal(OFFICIAL_RAFFLE_DATA.yapeNumberRaw, '913296033');
-  assert.equal(OFFICIAL_RAFFLE_DATA.yapeNumberFormatted, '913 296 033');
+test('updated Yape, company name, and Telegram match December communications exactly', () => {
+  assert.equal(OFFICIAL_RAFFLE_DATA.yapeNumberRaw, '927836047');
+  assert.equal(OFFICIAL_RAFFLE_DATA.yapeNumberFormatted, '927 836 047');
+  assert.equal(OFFICIAL_RAFFLE_DATA.companyName, 'Group Karolina Karley S.A.C.');
   assert.equal(OFFICIAL_RAFFLE_DATA.telegramNumberRaw, '914587153');
   assert.equal(OFFICIAL_RAFFLE_DATA.telegramNumberFormatted, '914 587 153');
-  assert.equal(OFFICIAL_RAFFLE_DATA.supportEmail, 'karolinakarleysorteos@gmail.com');
-  assert.equal(OFFICIAL_RAFFLE_DATA.companyName, 'Karolina Karley S.A.C.');
-  assert.equal(OFFICIAL_RAFFLE_DATA.totalCarsZeroKm, 10);
+  assert.equal(OFFICIAL_RAFFLE_DATA.totalCarsSevenDynamic, 7);
 });
 
-test('unofficial page copy and verification section follow exact wording without banned terms', () => {
+test('unofficial page copy contains required notices and excludes banned words and old Yape', () => {
   assert.equal(UNOFFICIAL_PAGE_COPY.pageTitle, 'Sorteo Navidad: información y búsqueda');
   assert.equal(
-    UNOFFICIAL_PAGE_COPY.heroSubtitle,
-    'Sorteo anunciado por Karolina Karley (según su anuncio oficial)'
+    UNOFFICIAL_PAGE_COPY.yapeCardFullLine,
+    'Yape indicado en el anuncio oficial: 927 836 047 · Group Karolina Karley S.A.C.'
   );
-  assert.equal(UNOFFICIAL_PAGE_COPY.yapeCardTitle, 'Yape indicado en el anuncio oficial');
   assert.equal(
     UNOFFICIAL_PAGE_COPY.yapeVerificationNote,
     'Verifícalo en el canal oficial antes de depositar'
   );
-  assert.equal(UNOFFICIAL_PAGE_COPY.accordingToAnnouncementCards.length, 6);
-  assert.equal(UNOFFICIAL_PAGE_COPY.howToVerifySteps.length, 5);
+  assert.equal(
+    UNOFFICIAL_PAGE_COPY.drawDateBannerMain,
+    'Sorteo de ambas dinámicas: lunes 14 de diciembre, 3:00 p.m. Con presencia de notario. Se transmite en vivo por YouTube (@karolinakarley12).'
+  );
   assert.equal(UNOFFICIAL_PAGE_COPY.officialTiktokUrl, 'https://www.tiktok.com/@karolinakarley2');
+  assert.equal(UNOFFICIAL_PAGE_COPY.officialYoutubeUrl, 'https://www.youtube.com/@karolinakarley12');
   assert.equal(UNOFFICIAL_PAGE_COPY.creatorTiktokUrl, 'https://www.tiktok.com/@clipzasos18');
 
-  const combinedText = JSON.stringify(UNOFFICIAL_PAGE_COPY).toLowerCase();
+  const combinedText = JSON.stringify({
+    UNOFFICIAL_PAGE_COPY,
+    DECEMBER_SEVEN_CARS_DYNAMIC,
+    DECEMBER_FLASH_DYNAMIC,
+    PARTICIPANT_SEARCH_COPY,
+    OFFICIAL_RAFFLE_DATA,
+  }).toLowerCase();
+
   assert.equal(combinedText.includes('garantizado'), false);
+  assert.equal(combinedText.includes('seguro'), false);
   assert.equal(combinedText.includes('100% confiable'), false);
+  assert.equal(combinedText.includes('913 296 033'), false);
+  assert.equal(combinedText.includes('913296033'), false);
+  assert.equal(combinedText.includes('s/ 2.00'), false);
+  assert.equal(combinedText.includes('karolinakarleysorteos@gmail.com'), false);
 });
 
-test('every prize has an assigned image and all car prizes are marked as referential', () => {
-  for (const prize of OFFICIAL_PRIZES) {
-    assert.ok(prize.imageUrl.startsWith('/assets/aistudio/'));
-    assert.ok(prize.altText.length > 10);
-    if (prize.category === 'car') {
-      assert.equal(prize.isReferential, true);
-    }
-  }
-  assert.ok(OFFICIAL_IMAGES.ticket.startsWith('/assets/aistudio/'));
-  assert.ok(OFFICIAL_IMAGES.snowman.startsWith('/assets/aistudio/'));
-  assert.ok(OFFICIAL_IMAGES.elf.startsWith('/assets/aistudio/'));
-  assert.ok(OFFICIAL_IMAGES.legalShield.startsWith('/assets/aistudio/'));
-  assert.ok(OFFICIAL_IMAGES.legalDocument.startsWith('/assets/aistudio/'));
-  assert.ok(OFFICIAL_IMAGES.legalCalendar.startsWith('/assets/aistudio/'));
-});
-
-test('official social links match exact provided URLs and clarify announcement attribution', () => {
-  assert.equal(OFFICIAL_SOCIAL_LINKS.length, 5);
-  assert.equal(
-    OFFICIAL_SOCIAL_LINKS[0].url,
-    'https://www.instagram.com/channel/AbbqiyhkRSQoUB2c/'
-  );
-  assert.equal(OFFICIAL_SOCIAL_LINKS[0].sublabel, 'Canal del anuncio de la organizadora');
-  assert.equal(
-    OFFICIAL_SOCIAL_LINKS[1].url,
-    'https://whatsapp.com/channel/0029VbBum7o6RGJQNfeN9o32'
-  );
-  assert.equal(
-    OFFICIAL_SOCIAL_LINKS[2].url,
-    'https://whatsapp.com/channel/0029VbDW25l0LKZ6WPZkLa46'
-  );
-  assert.equal(
-    OFFICIAL_SOCIAL_LINKS[3].url,
-    'https://youtube.com/@karolinakarley12?si=Q-NKWYkkKJc1TJ_W'
-  );
-  assert.equal(
-    OFFICIAL_SOCIAL_LINKS[4].url,
-    'https://www.tiktok.com/@karolinakarley2?_r=1&_t=ZS-9BdxTijyu3t'
-  );
-});
-
-test('car prizes sum up to 10 zero-km cars across 12 total prize cards', () => {
-  assert.equal(OFFICIAL_PRIZES.length, 12);
-  const totalCars = OFFICIAL_PRIZES
+test('December dynamics contain exact prizes and counts without old dynamic cars', () => {
+  const sevenCarsCount = DECEMBER_SEVEN_CARS_DYNAMIC.prizes
     .filter((p) => p.category === 'car')
     .reduce((acc, item) => acc + item.quantity, 0);
-  assert.equal(totalCars, 10);
+  assert.equal(sevenCarsCount, 7);
+  assert.equal(DECEMBER_SEVEN_CARS_DYNAMIC.prizes.length, 9);
+
+  // Jeep, PlayStation, and cash use existing images; other prizes use clean icons (no imageUrl)
+  const jeep = DECEMBER_SEVEN_CARS_DYNAMIC.prizes.find((p) => p.id === 'dec-jeep-compass');
+  assert.equal(jeep?.imageUrl, OFFICIAL_IMAGES.jeepCompass);
+  const tcross = DECEMBER_SEVEN_CARS_DYNAMIC.prizes.find((p) => p.id === 'dec-vw-tcross');
+  assert.equal(tcross?.imageUrl, undefined);
+  const ps5 = DECEMBER_SEVEN_CARS_DYNAMIC.prizes.find((p) => p.id === 'dec-ps5-pro');
+  assert.equal(ps5?.imageUrl, OFFICIAL_IMAGES.playstation);
+
+  // Flash dynamic has 6 prize cards
+  assert.equal(DECEMBER_FLASH_DYNAMIC.prizes.length, 6);
+  const frontier = DECEMBER_FLASH_DYNAMIC.prizes.find((p) => p.id === 'flash-nissan-frontier');
+  assert.equal(frontier?.imageUrl, undefined);
+  assert.equal(frontier?.quantity, 1);
+
+  // November archive preserves 10 zero-km cars across 12 cards
+  assert.equal(NOVEMBER_PRIZES.length, 12);
+  const novCars = NOVEMBER_PRIZES.filter((p) => p.category === 'car').reduce(
+    (acc, item) => acc + item.quantity,
+    0
+  );
+  assert.equal(novCars, 10);
+});
+
+test('official social links contain only TikTok and YouTube with exact URLs', () => {
+  assert.equal(OFFICIAL_SOCIAL_LINKS.length, 2);
+  assert.equal(OFFICIAL_SOCIAL_LINKS[0].platform, 'tiktok');
+  assert.equal(OFFICIAL_SOCIAL_LINKS[0].url, 'https://www.tiktok.com/@karolinakarley2');
+  assert.equal(OFFICIAL_SOCIAL_LINKS[1].platform, 'youtube');
+  assert.equal(OFFICIAL_SOCIAL_LINKS[1].url, 'https://www.youtube.com/@karolinakarley12');
 });
 
 test('maskParticipantName partially hides names like Ma*** G***', () => {
@@ -110,32 +114,28 @@ test('maskParticipantName partially hides names like Ma*** G***', () => {
 test('searchParticipantByExactPhone enforces disabled state and exact-match privacy rules', () => {
   const sampleRecords = [{ phone: '999888777', fullName: 'María Gómez' }];
 
-  // While disabled (default), never leaks match
   const disabledResult = searchParticipantByExactPhone('999888777', sampleRecords, false);
   assert.equal(disabledResult.status, 'disabled');
   assert.equal(disabledResult.maskedName, undefined);
 
-  // Partial number is rejected when enabled
   const partialResult = searchParticipantByExactPhone('99988', sampleRecords, true);
   assert.equal(partialResult.status, 'invalid_query');
 
-  // Exact match returns masked name only
   const exactResult = searchParticipantByExactPhone('999 888 777', sampleRecords, true);
   assert.equal(exactResult.status, 'participating');
   assert.equal(exactResult.message, 'Sí estás participando');
   assert.equal(exactResult.maskedName, 'Ma*** G***');
 
-  // Non-matching exact number returns not_found
   const missingResult = searchParticipantByExactPhone('911222333', sampleRecords, true);
   assert.equal(missingResult.status, 'not_found');
   assert.equal(missingResult.message, 'No encontramos tu número');
 });
 
 test('isValidExactPeruvianPhone requires 9 digits starting with 9', () => {
-  assert.equal(isValidExactPeruvianPhone('913296033'), true);
-  assert.equal(isValidExactPeruvianPhone('913 296 033'), true);
+  assert.equal(isValidExactPeruvianPhone('927836047'), true);
+  assert.equal(isValidExactPeruvianPhone('927 836 047'), true);
   assert.equal(isValidExactPeruvianPhone('123456789'), false);
-  assert.equal(isValidExactPeruvianPhone('91329603'), false);
+  assert.equal(isValidExactPeruvianPhone('92783604'), false);
 });
 
 test('normalizeParticipantSearchText uppercases, strips tildes and asterisks, and collapses spaces', () => {
@@ -183,7 +183,6 @@ test('filterAndSortParticipants matches prefix, sorts descending by tickets, and
   assert.equal(results[9].nombre, 'MARIA PER5*');
   assert.equal(results[9].tickets, 30);
 
-  // Verify copy strings match exact specification
   assert.equal(
     PARTICIPANT_SEARCH_COPY.helpText,
     'Escríbelo tal como te sale en tu comprobante de Yape: tu primer nombre y las 3 primeras letras de tu apellido. Ejemplo: Maria Per'
@@ -200,18 +199,15 @@ test('filterAndSortParticipants matches prefix, sorts descending by tickets, and
 });
 
 test('formatSecondsFromBaseDate and buildTicketDetailEntries convert seconds from 12/11/2026 00:00:00 without timezone drift', () => {
-  // 0 seconds => 12/11/2026 00:00:00
   assert.deepEqual(formatSecondsFromBaseDate(0), {
     fecha: '12/11/2026',
     hora: '00:00:00',
   });
-  // 184 seconds => 12/11/2026 00:03:04
   assert.deepEqual(formatSecondsFromBaseDate(184), {
     fecha: '12/11/2026',
     hora: '00:03:04',
   });
 
-  // Unsorted input is sorted oldest to newest and numbered 1..N
   const entries = buildTicketDetailEntries([86400 + 3600, 184, 86400 + 10]);
   assert.equal(entries.length, 3);
   assert.deepEqual(entries[0], {
@@ -258,5 +254,3 @@ test('formatSecondsFromBaseDate and buildTicketDetailEntries convert seconds fro
   );
   assert.equal(PARTICIPANT_DETAIL_COPY.loadError, 'No pudimos cargar el detalle, intenta de nuevo');
 });
-
-
