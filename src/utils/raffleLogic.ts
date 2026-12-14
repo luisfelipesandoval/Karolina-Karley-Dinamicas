@@ -10,11 +10,31 @@ export interface ParticipantJsonRecord {
   primera_fecha: string;
 }
 
+export type DecemberDynamicId = '7-carros' | 'flash-frontier';
+
+export interface DecemberParticipantJsonRecord {
+  nombre: string;
+  tickets: number;
+  primera_fecha: string;
+  ultima_fecha: string;
+  tickets_cuenta1: number;
+  tickets_cuenta2: number;
+}
+
+export interface DecemberDetailRawEntry {
+  c1?: number[];
+  c2?: number[];
+}
+
 export interface TicketDetailEntry {
   numero: number;
   secondsFromBase: number;
   fecha: string;
   hora: string;
+}
+
+export interface DecemberTicketDetailEntry extends TicketDetailEntry {
+  cuenta: 'Karolina Karley SAC' | 'Group Karolina Karley SAC';
 }
 
 export interface DayTicketSummary {
@@ -43,6 +63,25 @@ export const PARTICIPANT_SEARCH_COPY = {
   upcomingCardBadge: 'Próximamente',
   upcomingCardText:
     'Buscador de la lista: próximamente. Mientras tanto, revisa las listas en el canal de difusión de la organizadora.',
+} as const;
+
+export const DECEMBER_SEARCH_COPY = {
+  helpText:
+    'Escribe tu nombre como sale en tu comprobante de Yape: primer nombre y 3 letras del apellido (ejemplo: MARIA PER). Si pagaste desde otro banco, prueba también con tus apellidos primero (ejemplo: VERGARAY MAM).',
+  minLettersError:
+    'Escribe al menos 3 letras para buscar tu nombre (por ejemplo: MARIA PER).',
+  loadError: 'No pudimos cargar la lista, intenta de nuevo',
+  detailLoadError: 'No pudimos cargar el detalle, intenta de nuevo',
+  noMatches:
+    'No encontramos ese nombre. Revisa cómo te aparece en tu comprobante o conserva tu captura de pago.',
+  fixedNoticeByDynamic: {
+    '7-carros': 'Pagos del 1 al 7 de diciembre de 2026. Lista actualizada al 07/12/2026 23:59.',
+    'flash-frontier': 'Pagos del 8 de diciembre de 2026. Lista actualizada al 08/12/2026 23:59.',
+  },
+  fixedFooterDisclaimer:
+    'Los nombres aparecen recortados, por lo que puede haber más de una persona con coincidencia. Esta lista no es oficial: proviene de los archivos publicados por la organizadora. Tu captura de pago y la fecha y hora exacta de tu pago son tu comprobante.',
+  account1Label: 'Karolina Karley SAC',
+  account2Label: 'Group Karolina Karley SAC',
 } as const;
 
 export const PARTICIPANT_DETAIL_COPY = {
@@ -667,11 +706,358 @@ export function buildDayTicketSummaries(
   return Array.from(map.values());
 }
 
+const SPANISH_WEEKDAYS = [
+  'Domingo',
+  'Lunes',
+  'Martes',
+  'Miércoles',
+  'Jueves',
+  'Viernes',
+  'Sábado',
+] as const;
+
 /**
- * Checks whether a ticket's time (HH:MM:SS) matches the user's exact/partial time search query.
+ * Formats DD/MM/YYYY with Spanish weekday name using timezone-independent UTC calendar math.
+ * Example: "08/12/2026" -> "Martes 08/12/2026"
+ */
+export function formatDateWithWeekdayEs(fechaDdMmYyyy: string): string {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(fechaDdMmYyyy.trim());
+  if (!match) return fechaDdMmYyyy;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const utcDate = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+  const weekday = SPANISH_WEEKDAYS[utcDate.getUTCDay()];
+  return `${weekday} ${fechaDdMmYyyy}`;
+}
+
+/**
+ * Converts a 24-hour time string ("HH:MM:SS" or "HH:MM") into a readable 12-hour format.
+ * Example: "21:17:08" -> "9:17:08 p. m.", "00:03:04" -> "12:03:04 a. m."
+ */
+export function formatTime12h(hora24: string): string {
+  const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(hora24.trim());
+  if (!match) return hora24;
+  const hour24 = Number(match[1]);
+  const min = match[2];
+  const sec = match[3];
+  const period = hour24 >= 12 ? 'p. m.' : 'a. m.';
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return sec !== undefined ? `${hour12}:${min}:${sec} ${period}` : `${hour12}:${min} ${period}`;
+}
+
+/**
+ * Short 12-hour label for an hour 0..23. Example: 21 -> "9 p. m.", 0 -> "12 a. m."
+ */
+export function formatHour12hShort(hour24: number): string {
+  const period = hour24 >= 12 ? 'p. m.' : 'a. m.';
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${hour12} ${period}`;
+}
+
+export interface ParsedTimeQuery {
+  normalized24h: string;
+  hour?: number;
+  minute?: number;
+  second?: number;
+  isStructured: boolean;
+  convertedFrom12h: boolean;
+}
+
+/**
+ * Parses flexible user time input into 24-hour format:
+ * - Standard 24h: "21:17:08", "21:17", "9:05", "21"
+ * - Compact digits (no colons): "211708" -> "21:17:08", "2117" -> "21:17"
+ * - Spaces or dots as separators: "21 17 08", "21.17"
+ * - 12-hour AM/PM (Yape receipt style): "9:17 pm" -> "21:17", "12:03:04 a. m." -> "00:03:04"
+ */
+export function parseFlexibleTimeQuery(rawQuery: string): ParsedTimeQuery {
+  const cleaned = rawQuery.trim();
+  if (!cleaned) {
+    return { normalized24h: '', isStructured: false, convertedFrom12h: false };
+  }
+
+  let working = cleaned.toLowerCase();
+  let period: 'am' | 'pm' | null = null;
+
+  const amPmMatch = /\s*(a\.?\s*m\.?|p\.?\s*m\.?)\s*$/i.exec(working);
+  if (amPmMatch) {
+    period = amPmMatch[1].startsWith('p') ? 'pm' : 'am';
+    working = working.slice(0, amPmMatch.index).trim();
+  }
+
+  let hour: number | undefined;
+  let minute: number | undefined;
+  let second: number | undefined;
+
+  // Compact digits without separators: 4 digits (HHMM) or 6 digits (HHMMSS)
+  if (/^\d{4}$/.test(working)) {
+    hour = Number(working.slice(0, 2));
+    minute = Number(working.slice(2, 4));
+  } else if (/^\d{6}$/.test(working)) {
+    hour = Number(working.slice(0, 2));
+    minute = Number(working.slice(2, 4));
+    second = Number(working.slice(4, 6));
+  } else {
+    const hourOnlyMatch = /^(\d{1,2}):?$/.exec(working);
+    if (
+      hourOnlyMatch &&
+      (period !== null || working.endsWith(':') || hourOnlyMatch[1].length === 2)
+    ) {
+      hour = Number(hourOnlyMatch[1]);
+    } else {
+      const sepMatch = /^(\d{1,2})[:.\s]+(\d{1,2})(?:[:.\s]+(\d{1,2})?)?$/.exec(working);
+      if (sepMatch) {
+        hour = Number(sepMatch[1]);
+        minute = Number(sepMatch[2]);
+        if (sepMatch[3] !== undefined && sepMatch[3] !== '') {
+          second = Number(sepMatch[3]);
+        }
+      }
+    }
+  }
+
+  if (hour === undefined) {
+    return { normalized24h: cleaned, isStructured: false, convertedFrom12h: false };
+  }
+
+  let convertedFrom12h = false;
+  if (period !== null) {
+    if (hour < 1 || hour > 12) {
+      return { normalized24h: cleaned, isStructured: false, convertedFrom12h: false };
+    }
+    convertedFrom12h = true;
+    if (period === 'am') {
+      hour = hour === 12 ? 0 : hour;
+    } else {
+      hour = hour === 12 ? 12 : hour + 12;
+    }
+  }
+
+  if (
+    hour < 0 ||
+    hour > 23 ||
+    (minute !== undefined && (minute < 0 || minute > 59)) ||
+    (second !== undefined && (second < 0 || second > 59))
+  ) {
+    return { normalized24h: cleaned, isStructured: false, convertedFrom12h: false };
+  }
+
+  const hh = String(hour).padStart(2, '0');
+  if (minute === undefined) {
+    return {
+      normalized24h: `${hh}:`,
+      hour,
+      isStructured: true,
+      convertedFrom12h,
+    };
+  }
+  const mm = String(minute).padStart(2, '0');
+  if (second === undefined) {
+    return {
+      normalized24h: `${hh}:${mm}`,
+      hour,
+      minute,
+      isStructured: true,
+      convertedFrom12h,
+    };
+  }
+  const ss = String(second).padStart(2, '0');
+  return {
+    normalized24h: `${hh}:${mm}:${ss}`,
+    hour,
+    minute,
+    second,
+    isStructured: true,
+    convertedFrom12h,
+  };
+}
+
+/**
+ * Checks whether a ticket's time (HH:MM:SS) matches the user's flexible time search query
+ * (supports 24h, 12h AM/PM, compact digits without colons, or partial substrings).
  */
 export function doesTicketTimeMatch(ticketHora: string, rawTimeQuery: string): boolean {
   const cleaned = rawTimeQuery.trim();
   if (!cleaned) return false;
+
+  const parsed = parseFlexibleTimeQuery(cleaned);
+  if (parsed.isStructured) {
+    return ticketHora.startsWith(parsed.normalized24h);
+  }
   return ticketHora.includes(cleaned);
 }
+
+function timeOfDayToSeconds(hora24: string): number | null {
+  const match = /^(\d{2}):(\d{2}):(\d{2})$/.exec(hora24.trim());
+  if (!match) return null;
+  return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+}
+
+function formatDiffSecondsEs(diffSeconds: number): string {
+  if (diffSeconds === 0) return 'Hora exacta';
+  const abs = Math.abs(diffSeconds);
+  const direction = diffSeconds > 0 ? 'después' : 'antes';
+  const mins = Math.floor(abs / 60);
+  const secs = abs % 60;
+  if (mins === 0) {
+    return `${secs} ${secs === 1 ? 'segundo' : 'segundos'} ${direction}`;
+  }
+  if (secs === 0) {
+    return `${mins} ${mins === 1 ? 'minuto' : 'minutos'} ${direction}`;
+  }
+  return `${mins} min ${secs} s ${direction}`;
+}
+
+export interface ClosestTicketMatch<T extends TicketDetailEntry> {
+  entry: T;
+  diffSeconds: number;
+  diffLabel: string;
+}
+
+/**
+ * When no exact time match exists, finds the nearest tickets by time-of-day
+ * (useful when Yape receipt timestamp differs by a few seconds/minutes from bank report).
+ */
+export function findClosestTicketsByTime<T extends TicketDetailEntry>(
+  entries: ReadonlyArray<T>,
+  rawTimeQuery: string,
+  maxResults = 3,
+  maxDiffSeconds = 1800
+): ClosestTicketMatch<T>[] {
+  const parsed = parseFlexibleTimeQuery(rawTimeQuery);
+  if (!parsed.isStructured || parsed.hour === undefined || parsed.minute === undefined) {
+    return [];
+  }
+
+  const targetSec =
+    parsed.hour * 3600 + parsed.minute * 60 + (parsed.second !== undefined ? parsed.second : 0);
+
+  const scored: ClosestTicketMatch<T>[] = [];
+  for (const entry of entries) {
+    const entrySec = timeOfDayToSeconds(entry.hora);
+    if (entrySec === null) continue;
+    const diffSeconds = entrySec - targetSec;
+    if (Math.abs(diffSeconds) <= maxDiffSeconds) {
+      scored.push({
+        entry,
+        diffSeconds,
+        diffLabel: formatDiffSecondsEs(diffSeconds),
+      });
+    }
+  }
+
+  scored.sort((a, b) => Math.abs(a.diffSeconds) - Math.abs(b.diffSeconds));
+  return scored.slice(0, maxResults);
+}
+
+/**
+ * Base epoch timestamps for December dynamics (timezone-independent UTC calendar math):
+ * - '7-carros': 01/12/2026 00:00:00
+ * - 'flash-frontier': 08/12/2026 00:00:00
+ */
+const DECEMBER_BASE_EPOCH_MS: Record<DecemberDynamicId, number> = {
+  '7-carros': Date.UTC(2026, 11, 1, 0, 0, 0),
+  'flash-frontier': Date.UTC(2026, 11, 8, 0, 0, 0),
+};
+
+export function formatSecondsFromDecemberBase(
+  seconds: number,
+  dynamicId: DecemberDynamicId
+): { fecha: string; hora: string } {
+  const baseMs = DECEMBER_BASE_EPOCH_MS[dynamicId];
+  const dateObj = new Date(baseMs + seconds * 1000);
+  const dd = String(dateObj.getUTCDate()).padStart(2, '0');
+  const mm = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = dateObj.getUTCFullYear();
+  const hh = String(dateObj.getUTCHours()).padStart(2, '0');
+  const min = String(dateObj.getUTCMinutes()).padStart(2, '0');
+  const ss = String(dateObj.getUTCSeconds()).padStart(2, '0');
+
+  return {
+    fecha: `${dd}/${mm}/${yyyy}`,
+    hora: `${hh}:${min}:${ss}`,
+  };
+}
+
+/**
+ * Filters December participant records:
+ * - Saved name (without asterisk or trailing spaces) matches if:
+ *   1) Saved name starts with query, OR
+ *   2) Query starts with saved name, ONLY when saved name has 5 or more letters
+ *      (so "MARIA PEREZ GOMEZ" finds "MARIA PEREZ*").
+ * - Sorted descending by tickets, max 10 results.
+ */
+export function filterAndSortDecemberParticipants(
+  records: ReadonlyArray<DecemberParticipantJsonRecord>,
+  rawQuery: string
+): DecemberParticipantJsonRecord[] {
+  const normalizedQuery = normalizeParticipantSearchText(rawQuery);
+  if (!hasMinimumThreeLetters(normalizedQuery)) {
+    return [];
+  }
+  const asciiQuery = normalizedQuery.replace(/Ñ/g, 'N');
+
+  return records
+    .filter((record) => {
+      const normalizedName = normalizeParticipantSearchText(record.nombre);
+      const asciiName = normalizedName.replace(/Ñ/g, 'N');
+      const savedLetterCount = normalizedName.replace(/[^A-ZÑ]/g, '').length;
+
+      if (normalizedName.startsWith(normalizedQuery) || asciiName.startsWith(asciiQuery)) {
+        return true;
+      }
+
+      if (
+        savedLetterCount >= 5 &&
+        (normalizedQuery.startsWith(normalizedName) || asciiQuery.startsWith(asciiName))
+      ) {
+        return true;
+      }
+
+      return false;
+    })
+    .sort((a, b) => b.tickets - a.tickets)
+    .slice(0, 10);
+}
+
+/**
+ * Combines c1 ("Karolina Karley SAC") and c2 ("Group Karolina Karley SAC") elapsed seconds
+ * for a December dynamic, converts them to literal DD/MM/YYYY and HH:MM:SS without timezone conversion,
+ * and sorts them from oldest to newest (1 .. N).
+ */
+export function buildDecemberTicketDetailEntries(
+  detailEntry: DecemberDetailRawEntry,
+  dynamicId: DecemberDynamicId
+): DecemberTicketDetailEntry[] {
+  const combined: Array<{
+    secondsFromBase: number;
+    cuenta: 'Karolina Karley SAC' | 'Group Karolina Karley SAC';
+  }> = [];
+
+  if (Array.isArray(detailEntry.c1)) {
+    for (const sec of detailEntry.c1) {
+      combined.push({ secondsFromBase: sec, cuenta: DECEMBER_SEARCH_COPY.account1Label });
+    }
+  }
+
+  if (Array.isArray(detailEntry.c2)) {
+    for (const sec of detailEntry.c2) {
+      combined.push({ secondsFromBase: sec, cuenta: DECEMBER_SEARCH_COPY.account2Label });
+    }
+  }
+
+  combined.sort((a, b) => a.secondsFromBase - b.secondsFromBase);
+
+  return combined.map((item, idx) => {
+    const { fecha, hora } = formatSecondsFromDecemberBase(item.secondsFromBase, dynamicId);
+    return {
+      numero: idx + 1,
+      secondsFromBase: item.secondsFromBase,
+      fecha,
+      hora,
+      cuenta: item.cuenta,
+    };
+  });
+}
+

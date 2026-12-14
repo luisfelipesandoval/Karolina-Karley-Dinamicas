@@ -41,54 +41,33 @@ const SocialPlatformIcon: React.FC<{
   }
 };
 
-export const OfficialSocialLinksGrid: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
-  if (compact) {
-    return (
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        {OFFICIAL_SOCIAL_LINKS.map((item) => (
-          <a
-            key={item.id}
-            href={item.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-2xl border border-[#FACC15]/60 bg-[#230B3F] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-all duration-150 hover:border-[#FACC15] hover:bg-[#4C1D95] active:scale-95 whitespace-nowrap shrink-0"
-          >
-            <span className="text-[#FACC15]">
-              <SocialPlatformIcon platform={item.platform} className="h-4 w-4" />
-            </span>
-            <span>{item.label}</span>
-            <ExternalLink className="h-3.5 w-3.5 text-[#E9D5FF]/70" aria-hidden="true" />
-          </a>
-        ))}
-      </div>
-    );
-  }
-
+export const OfficialSocialLinksGrid: React.FC = () => {
   return (
-    <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {OFFICIAL_SOCIAL_LINKS.map((item) => (
         <a
           key={item.id}
           href={item.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E9D5FF]/30 bg-[#230B3F]/85 px-5 py-4 text-left text-white shadow-md transition-all duration-150 hover:-translate-y-0.5 hover:border-[#FACC15] hover:bg-[#3B106C] active:scale-98"
+          data-testid={`official-channel-${item.platform}`}
+          className="flex min-h-[64px] items-center justify-between gap-4 rounded-2xl border-2 border-[#5B21B6] bg-white px-5 py-4 text-left text-[#1E0B36] shadow-sm transition-colors hover:bg-[#F7F2FF]"
         >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FACC15] text-[#230B3F] shadow-sm transition-transform group-hover:scale-105">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#5B21B6] text-white">
               <SocialPlatformIcon platform={item.platform} className="h-6 w-6" />
             </div>
             <div className="min-w-0">
-              <p className="font-display truncate text-base font-black text-white">
+              <p className="font-display text-xl font-black text-[#1E0B36]">
                 {item.label}
               </p>
-              <p className="truncate text-xs font-bold text-[#E9D5FF]">
-                {item.sublabel}
+              <p className="text-base font-semibold text-[#4A3566]">
+                {item.platform === 'tiktok' ? '@karolinakarley2' : '@karolinakarley12'}
               </p>
             </div>
           </div>
           <ExternalLink
-            className="h-5 w-5 shrink-0 text-[#FACC15] transition-transform group-hover:translate-x-0.5"
+            className="h-5 w-5 shrink-0 text-[#5B21B6]"
             aria-hidden="true"
           />
         </a>

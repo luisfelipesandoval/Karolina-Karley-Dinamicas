@@ -4,6 +4,8 @@ import {
   OFFICIAL_RAFFLE_DATA,
   DECEMBER_SEVEN_CARS_DYNAMIC,
   DECEMBER_FLASH_DYNAMIC,
+  DECEMBER_SEARCH_COPY,
+  DecemberParticipantJsonRecord,
   NOVEMBER_PRIZES,
   OFFICIAL_SOCIAL_LINKS,
   OFFICIAL_IMAGES,
@@ -18,10 +20,17 @@ import {
   hasMinimumThreeLetters,
   getParticipantFileKey,
   filterAndSortParticipants,
+  filterAndSortDecemberParticipants,
   formatSecondsFromBaseDate,
+  formatSecondsFromDecemberBase,
   buildTicketDetailEntries,
+  buildDecemberTicketDetailEntries,
   buildDayTicketSummaries,
   doesTicketTimeMatch,
+  parseFlexibleTimeQuery,
+  formatTime12h,
+  formatDateWithWeekdayEs,
+  findClosestTicketsByTime,
 } from './raffleLogic';
 
 test('updated Yape, company name, and Telegram match December communications exactly', () => {
@@ -254,3 +263,117 @@ test('formatSecondsFromBaseDate and buildTicketDetailEntries convert seconds fro
   );
   assert.equal(PARTICIPANT_DETAIL_COPY.loadError, 'No pudimos cargar el detalle, intenta de nuevo');
 });
+
+test('filterAndSortDecemberParticipants supports forward prefix and reverse prefix when saved name has >= 5 letters', () => {
+  const records: DecemberParticipantJsonRecord[] = [
+    {
+      nombre: 'MARIA PEREZ*',
+      tickets: 10,
+      primera_fecha: '01/12/2026 00:05:24',
+      ultima_fecha: '07/12/2026 23:50:38',
+      tickets_cuenta1: 2,
+      tickets_cuenta2: 8,
+    },
+    {
+      nombre: 'MARIA PER*',
+      tickets: 50,
+      primera_fecha: '01/12/2026 00:05:24',
+      ultima_fecha: '07/12/2026 23:50:38',
+      tickets_cuenta1: 5,
+      tickets_cuenta2: 45,
+    },
+    {
+      nombre: 'MARI*',
+      tickets: 99,
+      primera_fecha: '01/12/2026 00:05:24',
+      ultima_fecha: '07/12/2026 23:50:38',
+      tickets_cuenta1: 0,
+      tickets_cuenta2: 99,
+    },
+  ];
+
+  // "MARIA PEREZ GOMEZ" should match "MARIA PEREZ*" (10 letters >= 5) and "MARIA PER*" (8 letters >= 5),
+  // but NOT "MARI*" (4 letters < 5)
+  const matches = filterAndSortDecemberParticipants(records, 'María Pérez Gómez');
+  assert.equal(matches.length, 2);
+  assert.equal(matches[0].nombre, 'MARIA PER*');
+  assert.equal(matches[1].nombre, 'MARIA PEREZ*');
+});
+
+test('buildDecemberTicketDetailEntries combines c1 and c2 from 01/12/2026 and 08/12/2026 bases cleanly', () => {
+  assert.deepEqual(formatSecondsFromDecemberBase(324, '7-carros'), {
+    fecha: '01/12/2026',
+    hora: '00:05:24',
+  });
+  assert.deepEqual(formatSecondsFromDecemberBase(38201, 'flash-frontier'), {
+    fecha: '08/12/2026',
+    hora: '10:36:41',
+  });
+
+  const combined = buildDecemberTicketDetailEntries(
+    { c1: [374, 324], c2: [350] },
+    '7-carros'
+  );
+  assert.equal(combined.length, 3);
+  assert.deepEqual(combined[0], {
+    numero: 1,
+    secondsFromBase: 324,
+    fecha: '01/12/2026',
+    hora: '00:05:24',
+    cuenta: DECEMBER_SEARCH_COPY.account1Label,
+  });
+  assert.deepEqual(combined[1], {
+    numero: 2,
+    secondsFromBase: 350,
+    fecha: '01/12/2026',
+    hora: '00:05:50',
+    cuenta: DECEMBER_SEARCH_COPY.account2Label,
+  });
+  assert.deepEqual(combined[2], {
+    numero: 3,
+    secondsFromBase: 374,
+    fecha: '01/12/2026',
+    hora: '00:06:14',
+    cuenta: DECEMBER_SEARCH_COPY.account1Label,
+  });
+
+  // Handles missing c1 gracefully (as in flash-frontier JSON)
+  const onlyC2 = buildDecemberTicketDetailEntries({ c2: [38201] }, 'flash-frontier');
+  assert.equal(onlyC2.length, 1);
+  assert.equal(onlyC2[0].cuenta, 'Group Karolina Karley SAC');
+  assert.equal(onlyC2[0].fecha, '08/12/2026');
+  assert.equal(onlyC2[0].hora, '10:36:41');
+});
+
+test('flexible time search parses 24h, 12h AM/PM, compact digits and finds closest tickets', () => {
+  assert.equal(parseFlexibleTimeQuery('00:').isStructured, true);
+  assert.equal(parseFlexibleTimeQuery('00:').hour, 0);
+  assert.equal(parseFlexibleTimeQuery('21:17:').hour, 21);
+  assert.equal(parseFlexibleTimeQuery('21:17:').minute, 17);
+  assert.equal(parseFlexibleTimeQuery('9:17 pm').normalized24h, '21:17');
+  assert.equal(parseFlexibleTimeQuery('9:17 pm').convertedFrom12h, true);
+  assert.equal(parseFlexibleTimeQuery('12:03:04 a. m.').normalized24h, '00:03:04');
+  assert.equal(parseFlexibleTimeQuery('211708').normalized24h, '21:17:08');
+  assert.equal(parseFlexibleTimeQuery('2117').normalized24h, '21:17');
+  assert.equal(parseFlexibleTimeQuery('21 17 08').normalized24h, '21:17:08');
+
+  assert.equal(doesTicketTimeMatch('21:17:08', '9:17 pm'), true);
+  assert.equal(doesTicketTimeMatch('21:17:08', '211708'), true);
+  assert.equal(doesTicketTimeMatch('21:17:08', '9:17:08 p. m.'), true);
+  assert.equal(doesTicketTimeMatch('00:03:04', '12:03 am'), true);
+
+  assert.equal(formatTime12h('21:17:08'), '9:17:08 p. m.');
+  assert.equal(formatTime12h('00:03:04'), '12:03:04 a. m.');
+  assert.equal(formatDateWithWeekdayEs('08/12/2026'), 'Martes 08/12/2026');
+
+  const entries = buildDecemberTicketDetailEntries({ c2: [38201, 38205, 39000] }, 'flash-frontier');
+  // 38201 -> 10:36:41, 38205 -> 10:36:45
+  const closest = findClosestTicketsByTime(entries, '10:36:43');
+  assert.equal(closest.length, 3);
+  assert.equal(closest[0].entry.hora, '10:36:41');
+  assert.equal(closest[0].diffLabel, '2 segundos antes');
+  assert.equal(closest[1].entry.hora, '10:36:45');
+  assert.equal(closest[1].diffLabel, '2 segundos después');
+});
+
+

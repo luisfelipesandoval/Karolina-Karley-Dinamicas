@@ -1,180 +1,294 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  Megaphone,
-  Calendar,
-  FileCheck2,
-  MapPin,
-  UserCheck,
-  Gift,
+  Smartphone,
+  Camera,
+  Tv,
   AlertTriangle,
-  ExternalLink,
+  ChevronDown,
+  ChevronUp,
+  ClipboardCheck,
+  Send,
+  FileCheck2,
 } from 'lucide-react';
-import { UNOFFICIAL_PAGE_COPY } from '../utils/raffleLogic';
+import { OFFICIAL_RAFFLE_DATA, UNOFFICIAL_PAGE_COPY } from '../utils/raffleLogic';
 
-const TikTokIcon: React.FC<{ className?: string }> = ({ className = 'h-6 w-6' }) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-    aria-hidden="true"
-  >
-    <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
-  </svg>
-);
+/**
+ * Section 5: "Cómo participar y verificar"
+ * - 3 clear steps with icons and short text
+ * - Large, clear Yape card (no copy button)
+ * - Tap-to-open collapsible panels preserving "Revisa la lista antes de reclamar",
+ *   Telegram number, "Según los comunicados de la organizadora", legal details,
+ *   and "Cómo verificar tú mismo".
+ */
+export const HowToParticipateSection: React.FC = () => {
+  const [showCheckList, setShowCheckList] = useState(false);
+  const [showLegalAndVerify, setShowLegalAndVerify] = useState(false);
 
-const YouTubeIcon: React.FC<{ className?: string }> = ({ className = 'h-6 w-6' }) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-    aria-hidden="true"
-  >
-    <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
-    <path d="m10 15 5-3-5-3z" fill="currentColor" />
-  </svg>
-);
-
-export const VerificationSection: React.FC = () => {
-  const announcementItems = [
+  const steps = [
     {
-      text: UNOFFICIAL_PAGE_COPY.accordingToAnnouncementCards[0],
-      icon: <Megaphone className="h-6 w-6 stroke-[2.25]" aria-hidden="true" />,
+      number: '1',
+      title: 'Revisa el Yape en los canales oficiales',
+      description: 'Compara el número y el nombre antes de depositar.',
+      icon: <Smartphone className="h-6 w-6 stroke-[2.2]" aria-hidden="true" />,
     },
     {
-      text: UNOFFICIAL_PAGE_COPY.accordingToAnnouncementCards[1],
-      icon: <Calendar className="h-6 w-6 stroke-[2.25]" aria-hidden="true" />,
+      number: '2',
+      title: 'Guarda tu captura de pago',
+      description: 'Conserva la fecha y hora exactas con segundos.',
+      icon: <Camera className="h-6 w-6 stroke-[2.2]" aria-hidden="true" />,
     },
     {
-      text: UNOFFICIAL_PAGE_COPY.accordingToAnnouncementCards[2],
-      icon: <FileCheck2 className="h-6 w-6 stroke-[2.25]" aria-hidden="true" />,
-    },
-    {
-      text: UNOFFICIAL_PAGE_COPY.accordingToAnnouncementCards[3],
-      icon: <MapPin className="h-6 w-6 stroke-[2.25]" aria-hidden="true" />,
-    },
-    {
-      text: UNOFFICIAL_PAGE_COPY.accordingToAnnouncementCards[4],
-      icon: <UserCheck className="h-6 w-6 stroke-[2.25]" aria-hidden="true" />,
-    },
-    {
-      text: UNOFFICIAL_PAGE_COPY.accordingToAnnouncementCards[5],
-      icon: <Gift className="h-6 w-6 stroke-[2.25]" aria-hidden="true" />,
+      number: '3',
+      title: 'Mira el sorteo en vivo',
+      description: 'Lunes 14 de diciembre a las 3:00 p.m. por YouTube.',
+      icon: <Tv className="h-6 w-6 stroke-[2.2]" aria-hidden="true" />,
     },
   ];
 
   return (
     <section
-      id="verificacion-anuncio"
-      aria-labelledby="verificacion-heading"
-      className="scroll-mt-16 px-4 py-12 sm:px-6 lg:px-8"
+      id="como-participar"
+      aria-labelledby="como-participar-heading"
+      className="scroll-mt-16 px-4 py-8 sm:px-6"
     >
-      <div className="mx-auto max-w-4xl space-y-8">
-        {/* Section Title */}
-        <div className="text-center">
+      <div className="mx-auto max-w-4xl space-y-6">
+        <div>
           <h2
-            id="verificacion-heading"
-            className="font-display text-3xl font-black tracking-tight text-white sm:text-4xl"
+            id="como-participar-heading"
+            className="font-display text-[28px] leading-tight font-black tracking-tight text-[#1E0B36] sm:text-[32px]"
           >
-            Qué dicen los comunicados y cómo verificarlos
+            Cómo participar y verificar
           </h2>
+          <p className="mt-1.5 text-lg font-semibold text-[#4A3566]">
+            Según los comunicados de la organizadora.
+          </p>
         </div>
 
-        {/* 1. Tarjetas "Según los comunicados de la organizadora" */}
-        <div className="rounded-3xl border-2 border-[#E9D5FF]/30 bg-[#3B106C]/90 p-6 shadow-xl sm:p-8">
-          <h3 className="font-display mb-5 text-xl font-black text-[#FACC15] sm:text-2xl">
-            Según los comunicados de la organizadora
-          </h3>
+        {/* 3 Clear Steps */}
+        <ol className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {steps.map((step) => (
+            <li
+              key={step.number}
+              className="flex items-start gap-4 rounded-2xl border-2 border-[#DDD6FE] bg-white p-5 shadow-sm lg:flex-col"
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFE5FF] text-[#5B21B6]">
+                {step.icon}
+              </div>
+              <div>
+                <h3 className="font-display text-xl leading-snug font-black text-[#1E0B36]">
+                  {step.number}. {step.title}
+                </h3>
+                <p className="mt-1 text-lg leading-relaxed font-medium text-[#3B2654]">
+                  {step.description}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {announcementItems.map((item, idx) => (
+        {/* Large, clear Yape Card (no copy button) */}
+        <div
+          data-testid="yape-card"
+          className="rounded-3xl border-2 border-[#5B21B6] bg-white p-6 text-center shadow-md sm:p-8"
+        >
+          <p className="text-lg font-extrabold text-[#5B21B6]">
+            {UNOFFICIAL_PAGE_COPY.yapeCardLabel}
+          </p>
+
+          <p
+            data-testid="yape-number-display"
+            className="font-display mt-3 text-4xl font-black tracking-wider text-[#1E0B36] tabular-nums sm:text-5xl"
+          >
+            {OFFICIAL_RAFFLE_DATA.yapeNumberFormatted}
+          </p>
+
+          <p
+            data-testid="yape-company-display"
+            className="mt-2 text-xl font-black text-[#3B0764] sm:text-2xl"
+          >
+            {OFFICIAL_RAFFLE_DATA.companyName}
+          </p>
+
+          <p className="mx-auto mt-4 max-w-xl rounded-2xl border border-[#DDD6FE] bg-[#F7F2FF] px-4 py-3 text-lg font-bold text-[#1E0B36]">
+            {UNOFFICIAL_PAGE_COPY.yapeVerificationNote}
+          </p>
+        </div>
+
+        {/* Collapsible secondary details so all original content stays accessible */}
+        <div className="space-y-3">
+          {/* Collapsible 1: Revisa la lista antes de reclamar + Telegram */}
+          <div className="rounded-2xl border-2 border-[#DDD6FE] bg-white">
+            <button
+              type="button"
+              data-testid="toggle-check-list-info"
+              aria-expanded={showCheckList}
+              onClick={() => setShowCheckList((prev) => !prev)}
+              className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left text-lg font-black text-[#1E0B36] transition-colors hover:bg-[#FAF7FF]"
+            >
+              <span className="flex items-center gap-3">
+                <ClipboardCheck className="h-6 w-6 shrink-0 text-[#5B21B6]" aria-hidden="true" />
+                <span>{UNOFFICIAL_PAGE_COPY.checkListHeading}</span>
+              </span>
+              {showCheckList ? (
+                <ChevronUp className="h-6 w-6 shrink-0 text-[#5B21B6]" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-6 w-6 shrink-0 text-[#5B21B6]" aria-hidden="true" />
+              )}
+            </button>
+
+            {showCheckList && (
               <div
-                key={idx}
-                className="flex items-center gap-4 rounded-2xl border border-[#E9D5FF]/25 bg-[#230B3F]/85 p-4 shadow-md"
+                data-testid="check-list-body-panel"
+                className="space-y-4 border-t border-[#EDE9FE] px-5 pt-4 pb-5 text-lg leading-relaxed text-[#1E0B36]"
               >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FACC15] text-[#230B3F]">
-                  {item.icon}
+                <p data-testid="check-list-body" className="font-medium">
+                  {UNOFFICIAL_PAGE_COPY.checkListBody}
+                </p>
+
+                <div className="flex items-start gap-3 rounded-2xl border border-[#DDD6FE] bg-[#F7F2FF] p-4">
+                  <Send className="mt-1 h-6 w-6 shrink-0 text-[#5B21B6]" aria-hidden="true" />
+                  <div>
+                    <p className="text-base font-bold text-[#4A3566]">
+                      Telegram oficial (según los comunicados · solo mensajes directos)
+                    </p>
+                    <p
+                      data-testid="telegram-number-display"
+                      className="font-display mt-0.5 text-2xl font-black text-[#1E0B36] tabular-nums"
+                    >
+                      {OFFICIAL_RAFFLE_DATA.telegramNumberFormatted}
+                    </p>
+                  </div>
                 </div>
-                <p className="font-display text-base leading-snug font-extrabold text-white sm:text-lg">
-                  {item.text}
-                </p>
               </div>
-            ))}
+            )}
           </div>
-        </div>
 
-        {/* 2. Bloque "Cómo verificar tú mismo" + 5. ALERTA DE ESTAFAS */}
-        <div className="rounded-3xl border-2 border-[#FACC15] bg-[#28094B]/95 p-6 shadow-2xl sm:p-8">
-          <h3 className="font-display mb-5 text-xl font-black text-[#FACC15] sm:text-2xl">
-            Cómo verificar tú mismo
-          </h3>
+          {/* Collapsible 2: Información legal y cómo verificar tú mismo */}
+          <div className="rounded-2xl border-2 border-[#DDD6FE] bg-white">
+            <button
+              type="button"
+              data-testid="toggle-legal-verify-info"
+              aria-expanded={showLegalAndVerify}
+              onClick={() => setShowLegalAndVerify((prev) => !prev)}
+              className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left text-lg font-black text-[#1E0B36] transition-colors hover:bg-[#FAF7FF]"
+            >
+              <span className="flex items-center gap-3">
+                <FileCheck2 className="h-6 w-6 shrink-0 text-[#5B21B6]" aria-hidden="true" />
+                <span>Información legal y pasos para verificar tú mismo</span>
+              </span>
+              {showLegalAndVerify ? (
+                <ChevronUp className="h-6 w-6 shrink-0 text-[#5B21B6]" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-6 w-6 shrink-0 text-[#5B21B6]" aria-hidden="true" />
+              )}
+            </button>
 
-          <ol className="space-y-3.5">
-            {UNOFFICIAL_PAGE_COPY.howToVerifySteps.map((step, index) => (
-              <li
-                key={index}
-                className="flex items-start gap-4 rounded-2xl border border-[#E9D5FF]/20 bg-[#230B3F]/90 p-4"
+            {showLegalAndVerify && (
+              <div
+                data-testid="legal-verify-panel"
+                className="space-y-6 border-t border-[#EDE9FE] px-5 pt-5 pb-6 text-lg leading-relaxed text-[#1E0B36]"
               >
-                <span className="font-display flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FACC15] text-base font-black text-[#230B3F] tabular-nums">
-                  {index + 1}
-                </span>
-                <p className="pt-0.5 text-base leading-relaxed font-bold text-white sm:text-lg">
-                  {step}
-                </p>
-              </li>
-            ))}
-          </ol>
+                <div>
+                  <h3 className="font-display mb-3 text-xl font-black text-[#5B21B6]">
+                    Según los comunicados de la organizadora
+                  </h3>
+                  <ul className="list-disc space-y-2 pl-6 font-medium text-[#1E0B36]">
+                    {UNOFFICIAL_PAGE_COPY.accordingToAnnouncementCards.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
 
-          {/* 5. ALERTA DE ESTAFAS */}
-          <div
-            id="alerta-estafas"
-            data-testid="scam-alert-box"
-            className="mt-6 rounded-2xl border-2 border-[#FACC15] bg-[#1B0733] p-5 sm:p-6"
-          >
-            <div className="mb-3 flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FACC15] text-[#230B3F]">
-                <AlertTriangle className="h-6 w-6 stroke-[2.5]" aria-hidden="true" />
+                <div>
+                  <h3 className="font-display mb-3 text-xl font-black text-[#5B21B6]">
+                    Cómo verificar tú mismo
+                  </h3>
+                  <ol className="list-decimal space-y-2 pl-6 font-medium text-[#1E0B36]">
+                    {UNOFFICIAL_PAGE_COPY.howToVerifySteps.map((step, idx) => (
+                      <li key={idx}>{step}</li>
+                    ))}
+                  </ol>
+                </div>
+
+                <p className="rounded-xl border border-[#DDD6FE] bg-[#F7F2FF] p-4 text-base font-bold text-[#1E0B36]">
+                  {UNOFFICIAL_PAGE_COPY.legalPaymentDisclaimer}
+                </p>
               </div>
-              <h4 className="font-display text-xl font-black text-[#FACC15] sm:text-2xl">
-                {UNOFFICIAL_PAGE_COPY.scamAlertHeading}
-              </h4>
-            </div>
-            <p className="text-base leading-relaxed font-extrabold text-[#FEF08A] sm:text-lg">
-              {UNOFFICIAL_PAGE_COPY.verificationAlertBox}
-            </p>
+            )}
           </div>
         </div>
+      </div>
+    </section>
+  );
+};
 
-        {/* 7. CANALES OFICIALES: TikTok y YouTube */}
-        <div className="flex flex-col items-center justify-center gap-4 pt-2 sm:flex-row">
-          <a
-            href={UNOFFICIAL_PAGE_COPY.officialTiktokUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-full items-center justify-center gap-3 rounded-full border-2 border-white bg-[#FACC15] px-7 py-4 text-center text-base font-black text-[#230B3F] shadow-2xl transition-transform duration-150 hover:bg-[#FDE047] active:scale-95 sm:w-auto sm:px-8 sm:py-4 sm:text-lg"
-          >
-            <TikTokIcon className="h-6 w-6 shrink-0" />
-            <span>{UNOFFICIAL_PAGE_COPY.officialTiktokButtonText}</span>
-            <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
-          </a>
+/**
+ * Section 6: "Cuidado con las estafas"
+ * - Short alert box with 3 short sentences
+ * - Button "Ver toda la información" opening the full current scam warning text
+ */
+export const ScamAlertSection: React.FC = () => {
+  const [showFullScamInfo, setShowFullScamInfo] = useState(false);
 
-          <a
-            href={UNOFFICIAL_PAGE_COPY.officialYoutubeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-full items-center justify-center gap-3 rounded-full border-2 border-[#FACC15] bg-[#230B3F] px-7 py-4 text-center text-base font-black text-white shadow-2xl transition-transform duration-150 hover:bg-[#3B106C] active:scale-95 sm:w-auto sm:px-8 sm:py-4 sm:text-lg"
+  return (
+    <section
+      id="estafas"
+      aria-labelledby="estafas-heading"
+      className="scroll-mt-16 px-4 py-8 sm:px-6"
+    >
+      <div className="mx-auto max-w-4xl">
+        <div
+          data-testid="scam-alert-box"
+          className="rounded-3xl border-2 border-[#B45309] bg-[#FFFBEB] p-6 text-[#1E0B36] shadow-md sm:p-8"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FEF3C7] text-[#92400E]">
+              <AlertTriangle className="h-7 w-7 stroke-[2.4]" aria-hidden="true" />
+            </div>
+            <h2
+              id="estafas-heading"
+              className="font-display text-[28px] leading-tight font-black tracking-tight text-[#1E0B36] sm:text-[32px]"
+            >
+              Cuidado con las estafas
+            </h2>
+          </div>
+
+          {/* 3 short sentences */}
+          <ul className="mt-5 space-y-3 text-lg leading-relaxed font-semibold text-[#1E0B36]">
+            <li>
+              1. Solo hay un Yape oficial ({OFFICIAL_RAFFLE_DATA.yapeNumberFormatted}) y un Telegram oficial ({OFFICIAL_RAFFLE_DATA.telegramNumberFormatted}).
+            </li>
+            <li>
+              2. Nadie te pide dinero por otro número ni vende celulares o laptops.
+            </li>
+            <li>
+              3. Verifica siempre el nombre y el número antes de enviar dinero.
+            </li>
+          </ul>
+
+          <button
+            type="button"
+            data-testid="toggle-scam-full-info"
+            aria-expanded={showFullScamInfo}
+            onClick={() => setShowFullScamInfo((prev) => !prev)}
+            className="mt-5 inline-flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-[#92400E] bg-white px-5 py-3 text-lg font-black text-[#92400E] transition-colors hover:bg-[#FEF3C7] sm:w-auto"
           >
-            <YouTubeIcon className="h-6 w-6 shrink-0 text-[#FACC15]" />
-            <span>{UNOFFICIAL_PAGE_COPY.officialYoutubeButtonText}</span>
-            <ExternalLink className="h-5 w-5 shrink-0 text-[#FACC15]" aria-hidden="true" />
-          </a>
+            <span>{showFullScamInfo ? 'Ocultar información' : 'Ver toda la información'}</span>
+            {showFullScamInfo ? (
+              <ChevronUp className="h-5 w-5 shrink-0 stroke-[2.5]" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-5 w-5 shrink-0 stroke-[2.5]" aria-hidden="true" />
+            )}
+          </button>
+
+          {showFullScamInfo && (
+            <div
+              data-testid="scam-full-info-panel"
+              className="mt-5 rounded-2xl border border-[#F59E0B] bg-white p-5 text-lg leading-relaxed font-medium text-[#1E0B36]"
+            >
+              <p>{UNOFFICIAL_PAGE_COPY.verificationAlertBox}</p>
+            </div>
+          )}
         </div>
       </div>
     </section>
